@@ -53,3 +53,47 @@ variable "enable_nat_gateway" {
   type        = bool
   default     = true
 }
+
+# EKS Kubernetes version
+variable "cluster_version" {
+  description = "Kubernetes version for EKS"
+  type        = string
+  default     = "1.37"
+}
+
+# EKS worker node configuration
+variable "node_instance_types" {
+  description = "EC2 instance types for EKS worker nodes"
+  type        = list(string)
+  default     = ["t3.small"]
+}
+
+variable "node_desired_size" {
+  description = "Desired number of worker nodes"
+  type        = number
+  default     = 2
+}
+
+variable "node_min_size" {
+  description = "Minimum number of worker nodes"
+  type        = number
+  default     = 1
+}
+
+variable "node_max_size" {
+  description = "Maximum number of worker nodes"
+  type        = number
+  default     = 3
+}
+
+variable "node_disk_size" {
+  description = "Worker node disk size in GB"
+  type        = number
+  default     = 20
+}
+
+# Restrict public EKS API access
+variable "eks_public_access_cidrs" {
+  description = "Public IP CIDRs allowed to access the EKS API"
+  type        = list(string)
+}
