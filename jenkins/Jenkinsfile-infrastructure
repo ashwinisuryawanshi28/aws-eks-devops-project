@@ -1,100 +1,98 @@
+
 pipeline {
-  agent any
+    agent any
 
-  options {
-    timestamps()
-    disableConcurrentBuilds()
-    buildDiscarder(logRotator(numToKeepStr: '20'))
-  }
-
-  environment {
-    AWS_REGION = 'ap-south-1'
-    AWS_DEFAULT_REGION = 'ap-south-1'
-    TF_IN_AUTOMATION = 'true'
-    TF_INPUT = 'false'
-    TF_DIR = 'terraform/environments/dev'
-  }
-
-  stages {
-    stage('Checkout') {
-      steps {
-        checkout scm
-      }
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
     }
 
-    stage('Check toolchain and AWS identity') {
-      steps {
-        sh '''
-          set -eu
-          terraform version
-          aws --version
-          aws sts get-caller-identity
-        '''
-      }
+    environment {
+        AWS_REGION = 'ap-south-1'
+        AWS_DEFAULT_REGION = 'ap-south-1'
+        TF_IN_AUTOMATION = 'true'
+        TF_INPUT = 'false'
+        TF_DIR = 'terraform/environments/dev'
+        TF_STATE_BUCKET = credentials('tf-state-bucket')
     }
 
-    stage('Terraform format') {
-      steps {
-        sh '''
-          set -eu
-          terraform -chdir=${TF_DIR} fmt -check -recursive
-        '''
-      }
+    stages {
+
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('AWS Authentication') {
+            steps {
+                sh '''
+                    aws sts get-caller-identity
+                    terraform version
+                '''
+            }
+        }
+
+        stage('Terraform Format') {
+            steps {
+                sh '''
+                    terraform -chdir=${TF_DIR} fmt -check -recursive
+                '''
+            }
+        }
+
+        stage('Terraform Init') {
+            steps {
+                sh '''
+                    printf 'bucket = "%s"\\n' "$TF_STATE_BUCKET" > "$TF_DIR/backend.hcl"
+
+                    terraform -chdir=${TF_DIR} init \
+                      -backend-config=backend.hcl \
+                      -input=false
+                '''
+            }
+        }
+
+        stage('Terraform Validate') {
+            steps {
+                sh '''
+                    terraform -chdir=${TF_DIR} validate
+                '''
+            }
+        }
+
+        stage('Terraform Plan') {
+            steps {
+                sh '''
+                    terraform -chdir=${TF_DIR} plan \
+                      -input=false \
+                      -out=tfplan
+                '''
+            }
+        }
+
+        stage('Approval') {
+            steps {
+                input message: 'Review Terraform plan. Apply changes?',
+                      ok: 'Apply'
+            }
+        }
+
+        stage('Terraform Apply') {
+            steps {
+                sh '''
+                    terraform -chdir=${TF_DIR} apply \
+                      -input=false tfplan
+                '''
+            }
+        }
     }
 
-    stage('Terraform init') {
-      steps {
-        sh '''
-          set -eu
-          test -f ${TF_DIR}/backend.hcl
-          terraform -chdir=${TF_DIR} init -backend-config=backend.hcl -input=false
-        '''
-      }
+    post {
+        always {
+            sh 'rm -f ${TF_DIR}/tfplan ${TF_DIR}/backend.hcl || true'
+        }
     }
-
-    stage('Terraform validate') {
-      steps {
-        sh '''
-          set -eu
-          terraform -chdir=${TF_DIR} validate
-        '''
-      }
-    }
-
-    stage('Terraform plan') {
-      steps {
-        sh '''
-          set -eu
-          terraform -chdir=${TF_DIR} plan -input=false -out=tfplan
-        '''
-      }
-    }
-
-    stage('Approval') {
-      when {
-        branch 'main'
-      }
-      steps {
-        input message: 'Review the Terraform plan in the console. Apply the infrastructure changes?', ok: 'Apply'
-      }
-    }
-
-    stage('Terraform apply') {
-      when {
-        branch 'main'
-      }
-      steps {
-        sh '''
-          set -eu
-          terraform -chdir=${TF_DIR} apply -input=false tfplan
-        '''
-      }
-    }
-  }
-
-  post {
-    always {
-      sh 'rm -f ${TF_DIR}/tfplan || true'
-    }
-  }
 }
+
