@@ -1,0 +1,100 @@
+pipeline {
+  agent any
+
+  options {
+    timestamps()
+    disableConcurrentBuilds()
+    buildDiscarder(logRotator(numToKeepStr: '20'))
+  }
+
+  environment {
+    AWS_REGION = 'ap-south-1'
+    AWS_DEFAULT_REGION = 'ap-south-1'
+    TF_IN_AUTOMATION = 'true'
+    TF_INPUT = 'false'
+    TF_DIR = 'terraform/environments/dev'
+  }
+
+  stages {
+    stage('Checkout') {
+      steps {
+        checkout scm
+      }
+    }
+
+    stage('Check toolchain and AWS identity') {
+      steps {
+        sh '''
+          set -eu
+          terraform version
+          aws --version
+          aws sts get-caller-identity
+        '''
+      }
+    }
+
+    stage('Terraform format') {
+      steps {
+        sh '''
+          set -eu
+          terraform -chdir=${TF_DIR} fmt -check -recursive
+        '''
+      }
+    }
+
+    stage('Terraform init') {
+      steps {
+        sh '''
+          set -eu
+          test -f ${TF_DIR}/backend.hcl
+          terraform -chdir=${TF_DIR} init -backend-config=backend.hcl -input=false
+        '''
+      }
+    }
+
+    stage('Terraform validate') {
+      steps {
+        sh '''
+          set -eu
+          terraform -chdir=${TF_DIR} validate
+        '''
+      }
+    }
+
+    stage('Terraform plan') {
+      steps {
+        sh '''
+          set -eu
+          terraform -chdir=${TF_DIR} plan -input=false -out=tfplan
+        '''
+      }
+    }
+
+    stage('Approval') {
+      when {
+        branch 'main'
+      }
+      steps {
+        input message: 'Review the Terraform plan in the console. Apply the infrastructure changes?', ok: 'Apply'
+      }
+    }
+
+    stage('Terraform apply') {
+      when {
+        branch 'main'
+      }
+      steps {
+        sh '''
+          set -eu
+          terraform -chdir=${TF_DIR} apply -input=false tfplan
+        '''
+      }
+    }
+  }
+
+  post {
+    always {
+      sh 'rm -f ${TF_DIR}/tfplan || true'
+    }
+  }
+}

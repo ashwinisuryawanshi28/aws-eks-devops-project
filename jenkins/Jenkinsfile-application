@@ -1,0 +1,13 @@
+// Application CI pipeline will be implemented after the Java application and ECR
+// repository are created. Planned stages: Maven test, SonarQube, Docker build,
+// Trivy scan, ECR push, and GitOps image-tag update.
+pipeline {
+  agent any
+  stages {
+    stage('Placeholder') {
+      steps {
+        echo 'Application pipeline will be enabled in a later project phase.'
+      }
+    }
+  }
+}
