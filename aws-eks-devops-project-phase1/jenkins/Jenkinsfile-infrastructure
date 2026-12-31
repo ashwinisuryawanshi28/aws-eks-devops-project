@@ -13,7 +13,7 @@ pipeline {
         AWS_DEFAULT_REGION = 'ap-south-1'
         TF_IN_AUTOMATION = 'true'
         TF_INPUT = 'false'
-        TF_DIR = 'terraform/environments/dev'
+        TF_DIR = 'aws-eks-devops-project-phase1/terraform/environments/dev'
         TF_STATE_BUCKET = credentials('tf-state-bucket')
     }
 
