@@ -1,0 +1,22 @@
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+# Commit .terraform.lock.hcl so provider selections are repeatable.
+**/backend.hcl
+
+# Secrets and credentials
+*.pem
+*.key
+.env
+.env.*
+.aws/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
