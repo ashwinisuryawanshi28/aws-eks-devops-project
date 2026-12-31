@@ -1,21 +1,29 @@
-# Terraform
+# Terraform working directory
 **/.terraform/*
+
+# Terraform state files
 *.tfstate
 *.tfstate.*
+
+# Terraform plan files
 *.tfplan
+tfplan
+
+# Terraform crash logs
 crash.log
 crash.*.log
-# Commit .terraform.lock.hcl so provider selections are repeatable.
+
+# Local backend configuration
 **/backend.hcl
 
-# Secrets and credentials
+# Credentials and secrets
 *.pem
 *.key
 .env
 .env.*
 .aws/
 
-# IDE / OS
+# IDE and OS files
 .vscode/
 .idea/
 .DS_Store
