@@ -1,6 +1,15 @@
-# Phase 1 intentionally creates no workload infrastructure.
-# This data source verifies that Terraform can authenticate to AWS.
-# Phase 2 will add the VPC module; Phase 3 will add the EKS module.
-
+# Verify AWS account and region
 data "aws_caller_identity" "current" {}
 data "aws_region" "current" {}
+
+# Create VPC infrastructure
+module "vpc" {
+  source = "../../modules/vpc"
+
+  project_name         = var.project_name
+  vpc_cidr             = var.vpc_cidr
+  availability_zones   = var.availability_zones
+  public_subnet_cidrs  = var.public_subnet_cidrs
+  private_subnet_cidrs = var.private_subnet_cidrs
+  enable_nat_gateway   = var.enable_nat_gateway
+}
